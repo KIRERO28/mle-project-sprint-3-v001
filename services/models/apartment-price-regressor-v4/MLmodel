@@ -1,0 +1,43 @@
+artifact_path: model
+flavors:
+  python_function:
+    code: code
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.10.12
+  sklearn:
+    code: code
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.4.1.post1
+is_signature_from_type_hint: false
+mlflow_version: 2.22.1
+model_size_bytes: 4679616
+model_uuid: b8d9ca5b0b8d43ce8b2ac9b793a4e99f
+prompts: null
+run_id: a990b0088d0942b8ae2506af360a305e
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "long", "name": "floor", "required": true}, {"type": "double",
+    "name": "kitchen_area", "required": true}, {"type": "double", "name": "living_area",
+    "required": true}, {"type": "long", "name": "rooms", "required": true}, {"type":
+    "boolean", "name": "is_apartment", "required": true}, {"type": "boolean", "name":
+    "studio", "required": true}, {"type": "double", "name": "total_area", "required":
+    true}, {"type": "long", "name": "build_year", "required": true}, {"type": "long",
+    "name": "building_type_int", "required": true}, {"type": "double", "name": "latitude",
+    "required": true}, {"type": "double", "name": "longitude", "required": true},
+    {"type": "double", "name": "ceiling_height", "required": true}, {"type": "long",
+    "name": "flats_count", "required": true}, {"type": "long", "name": "floors_total",
+    "required": true}, {"type": "boolean", "name": "has_elevator", "required": true}]'
+  outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "float64", "shape": [-1]}}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-03 05:49:51.263203'

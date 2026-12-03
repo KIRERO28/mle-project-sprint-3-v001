@@ -1,0 +1,20 @@
+{
+  "user_id": 1,
+  "features": {
+    "floor": 9,
+    "kitchen_area": 9.899999618530272,
+    "living_area": 19.89999961853028,
+    "rooms": 1,
+    "is_apartment": false,
+    "studio": false,
+    "total_area": 35.099998474121094,
+    "build_year": 1965,
+    "building_type_int": 6,
+    "latitude": 55.71711349487305,
+    "longitude": 37.78112030029297,
+    "ceiling_height": 2.640000104904175,
+    "flats_count": 84,
+    "floors_total": 12,
+    "has_elevator": true
+  }
+}

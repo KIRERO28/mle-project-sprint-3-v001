@@ -1,27 +1,75 @@
 # Инструкции по запуску микросервиса
 
-Каждая инструкция выполняется из директории репозитория mle-sprint3-completed
-Если необходимо перейти в поддиректорию, напишите соотвесвтующую команду
+Выполняйте команды из корня репозитория.
 
-## 1. FastAPI микросервис в виртуальном окружение
-```python
-# команды создания виртуального окружения
-# и установки необходимых библиотек в него
+## 0. Проверка артефакта модели
 
+В `services/models/apartment-price-regressor-v4/` находится модель из MLflow
+Registry `apartment-price-regressor`, версия 4, запуск `05-final`
+(`a990b0088d0942b8ae2506af360a305e`).
+SHA-256 файла `model.pkl` —
+`6f7950109ca9256de3174517946cff159de1b9fe73a1b3fdd2a9502a3e6d63cd`.
 
-# команда перехода в директорию
+Создайте отдельное окружение Python 3.10 и установите зависимости артефакта.
 
-
-# команда запуска сервиса с помощью uvicorn
+```bash
+python3.10 -m venv .venv
+.venv/bin/python -m pip install -r services/models/apartment-price-regressor-v4/requirements.txt
+.venv/bin/python -I verify_model.py
 ```
+
+Для Windows PowerShell используйте команды ниже. Если Python 3.10 установлен
+без Python Launcher, вызовите его `python.exe` для создания окружения.
+
+```powershell
+py -3.10 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r services/models/apartment-price-regressor-v4/requirements.txt
+.venv/Scripts/python.exe -I verify_model.py
+```
+
+Проверка берёт первую строку из сохранённого входного примера MLflow. Ожидаемый
+прогноз — 7 938 888,94 ₽. Для прогнозирования достаточно локального артефакта.
+
+## 1. FastAPI-микросервис в виртуальном окружении
+
+Запустите сервис из корня репозитория. Модель версии 4 загружается при старте
+из `services/models/apartment-price-regressor-v4/`.
+
+```bash
+python3.10 -m venv .venv
+.venv/bin/python -m pip install -r services/requirements.txt
+.venv/bin/python -m uvicorn ml_service.main:app --app-dir services --host 127.0.0.1 --port 8000
+```
+
+Для Windows PowerShell используйте команды ниже. Если Python 3.10 установлен
+без Python Launcher, вызовите его `python.exe` для создания окружения.
+
+```powershell
+py -3.10 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r services/requirements.txt
+.venv/Scripts/python.exe -m uvicorn ml_service.main:app --app-dir services --host 127.0.0.1 --port 8000
+```
+
+Swagger доступен по адресу [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+Откройте `POST /predict`, нажмите **Try it out**, затем **Execute**.
 
 ### Пример curl-запроса к микросервису
 
+Выполните в другом терминале из корня репозитория.
+
 ```bash
-curl -X 'POST' \
-  'http://localhost:...' \
+curl --fail-with-body -H 'Content-Type: application/json' --data-binary '@services/ml_service/predict_example.json' http://127.0.0.1:8000/predict
 ```
 
+В Windows PowerShell используйте ту же команду с `curl.exe`.
+
+```json
+{"user_id":1,"prediction":7938888.938197468}
+```
+
+`prediction` — оценка стоимости в рублях. `user_id` принимает целое число
+или непустую строку. Передайте все 15 исходных признаков в объекте `features`.
+При ошибке входных данных API возвращает HTTP `422` с указанием поля и причины.
 
 ## 2. FastAPI микросервис в Docker-контейнере
 
