@@ -10,6 +10,7 @@ import pandas as pd
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 from sklearn.pipeline import Pipeline
 
@@ -74,6 +75,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Оценка стоимости квартиры", version="1.0", lifespan=lifespan)
+Instrumentator(excluded_handlers=["/metrics"]).instrument(app).expose(app, include_in_schema=False)
 
 
 @app.exception_handler(RequestValidationError)

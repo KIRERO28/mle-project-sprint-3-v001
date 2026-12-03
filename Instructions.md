@@ -102,20 +102,57 @@ docker container stop apartment-price-api
 docker container rm apartment-price-api
 ```
 
-## 3. Docker compose для микросервиса и системы моониторинга
+## 3. FastAPI, Prometheus и Grafana через Docker Compose
+
+В корне репозитория проверьте конфигурацию и запустите три сервиса.
 
 ```bash
-# команда перехода в нужную директорию
-
-# команда для запуска микросервиса в режиме docker compose
-
+docker compose --env-file services/.env -f services/docker-compose.yaml config --quiet
+docker compose --env-file services/.env -f services/docker-compose.yaml up --detach --build
+docker compose --env-file services/.env -f services/docker-compose.yaml ps
 ```
 
-### Пример curl-запроса к микросервису
+Если на ВМ Docker доступен через `sudo`, добавьте его перед командами `docker`.
+Порты на хосте задаются в `services/.env`. Перед запуском освободите порт
+FastAPI, если на нём остался контейнер из этапа 2.
+
+С настройками по умолчанию адреса на хосте такие.
+
+| Сервис | Адрес |
+| --- | --- |
+| FastAPI и Swagger | [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
+| Экспортер FastAPI | [http://127.0.0.1:8000/metrics](http://127.0.0.1:8000/metrics) |
+| Цели Prometheus | [http://127.0.0.1:9090/targets](http://127.0.0.1:9090/targets) |
+| Grafana | [http://127.0.0.1:3000](http://127.0.0.1:3000) |
+
+Выполните контрольный запрос с хоста. Он должен вернуть
+`{"user_id":1,"prediction":7938888.938197468}`.
 
 ```bash
-curl -X 'POST' \
-  'http://localhost:
+curl --fail-with-body -H 'Content-Type: application/json' --data-binary '@services/ml_service/predict_example.json' http://127.0.0.1:8000/predict
+curl --fail-with-body http://127.0.0.1:8000/metrics
+```
+
+Для PowerShell используйте `curl.exe`. После запроса найдите в выдаче
+`http_requests_total` с обработчиком `/predict`. Prometheus опрашивает API
+каждые 5 секунд. На странице **Targets** цель `ml-service:8000` должна перейти
+в состояние `UP`. В Grafana откройте **Explore**, выберите источник
+**Prometheus** и выполните `up{job="ml-service"}`. Ожидается значение `1`.
+
+При первом запуске Grafana использует логин `admin` и пароль `admin`, если в
+`.env` не задан другой пароль. Grafana предложит сменить пароль при входе.
+Контейнеры публикуют порты на loopback-интерфейсе. Чтобы открыть интерфейсы
+ВМ с компьютера, пробросьте их через SSH. Подставьте имя хоста из своего
+SSH-конфига и при необходимости добавьте `-F` с путём к этому конфигу.
+
+```bash
+ssh -N -L 8000:127.0.0.1:8000 -L 9090:127.0.0.1:9090 -L 3000:127.0.0.1:3000 study-vm
+```
+
+Остановить сервисы с сохранением данных Prometheus и Grafana можно командой:
+
+```bash
+docker compose --env-file services/.env -f services/docker-compose.yaml down
 ```
 
 ## 4. Скрипт симуляции нагрузки

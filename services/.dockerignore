@@ -1,5 +1,6 @@
 .env
 docker-compose.yaml
+grafana/
 prometheus/
 **/__pycache__/
 **/*.py[cod]
