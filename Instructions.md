@@ -71,19 +71,35 @@ curl --fail-with-body -H 'Content-Type: application/json' --data-binary '@servic
 или непустую строку. Передайте все 15 исходных признаков в объекте `features`.
 При ошибке входных данных API возвращает HTTP `422` с указанием поля и причины.
 
-## 2. FastAPI микросервис в Docker-контейнере
+## 2. FastAPI-микросервис в отдельном Docker-контейнере
+
+Убедитесь, что Docker запущен, и выполните команды из корня репозитория.
 
 ```bash
-# команда перехода в нужную директорию
-
-# команда для запуска микросервиса в режиме docker compose
+docker image build --file services/Dockerfile_ml_service --tag apartment-price-api:v4 services
+docker container run --detach --name apartment-price-api --env-file services/.env --publish 127.0.0.1:8000:8000 apartment-price-api:v4
+docker container logs apartment-price-api
 ```
 
-### Пример curl-запроса к микросервису
+Дождитесь сообщения `Application startup complete`. Контейнер слушает порт
+`8000`. Если этот порт на хосте занят, замените первое число после адреса
+`127.0.0.1` в параметре `--publish` и используйте выбранный порт в запросе.
 
 ```bash
-curl -X 'POST' \
-  'http://localhost:...' \
+curl --fail-with-body -H 'Content-Type: application/json' --data-binary '@services/ml_service/predict_example.json' http://127.0.0.1:8000/predict
+```
+
+В Windows PowerShell используйте `curl.exe`. Ожидается HTTP `200` с
+ответом `{"user_id":1,"prediction":7938888.938197468}`. Swagger доступен по
+адресу [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+На учебной ВМ с доступом к Docker через `sudo` добавьте его перед командами
+`docker` и отправляйте контрольный запрос с самой ВМ.
+
+Остановите и удалите проверочный контейнер, чтобы освободить имя и порт.
+
+```bash
+docker container stop apartment-price-api
+docker container rm apartment-price-api
 ```
 
 ## 3. Docker compose для микросервиса и системы моониторинга
