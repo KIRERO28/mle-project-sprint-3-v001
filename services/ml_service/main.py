@@ -10,6 +10,7 @@ import pandas as pd
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from prometheus_client import Counter, Histogram
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 from sklearn.pipeline import Pipeline
@@ -19,6 +20,14 @@ SERVICE_DIR = Path(__file__).resolve().parent
 MODEL_DIR = SERVICE_DIR.parent / "models" / "apartment-price-regressor-v4"
 REQUEST_EXAMPLE = json.loads((SERVICE_DIR / "predict_example.json").read_text(encoding="utf-8"))
 LOGGER = logging.getLogger(__name__)
+INFERENCE_ATTEMPTS = Counter(
+    "model_inference_attempts", "Вызовы модели по результату выполнения", ["outcome"]
+)
+INFERENCE_DURATION = Histogram(
+    "model_inference_duration_seconds",
+    "Длительность вызова модели в секундах",
+    buckets=(0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
+)
 Int64 = Annotated[int, Field(ge=-(2**63), le=2**63 - 1)]
 UserId = int | Annotated[str, Field(min_length=1)]
 
@@ -93,7 +102,11 @@ def predict(
     payload: Annotated[PredictionRequest, Body(openapi_examples={"apartment": {"value": REQUEST_EXAMPLE}})],
 ) -> PredictionResponse:
     try:
-        return request.app.state.prediction_handler.predict(payload)
+        with INFERENCE_DURATION.time():
+            result = request.app.state.prediction_handler.predict(payload)
     except Exception as error:
+        INFERENCE_ATTEMPTS.labels(outcome="error").inc()
         LOGGER.exception("Ошибка при расчёте прогноза")
         raise HTTPException(status_code=500, detail="Не удалось рассчитать прогноз") from error
+    INFERENCE_ATTEMPTS.labels(outcome="success").inc()
+    return result
